@@ -1,6 +1,7 @@
 //! The plugin window: meters on top, controls underneath.
 
 use crate::params::BusCompParams;
+use crate::presets::{Preset, PRESETS};
 use crate::Meters;
 use nih_plug::prelude::*;
 use nih_plug_egui::egui::{self, RichText};
@@ -17,7 +18,25 @@ pub fn create(params: Arc<BusCompParams>, meters: Arc<Meters>) -> Option<Box<dyn
         move |ctx, setter, _| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 suite_ui::title(ui, "BUS COMP", "console-style glue compressor");
-                ui.add_space(8.0);
+                ui.add_space(4.0);
+
+                ui.horizontal(|ui| {
+                    ui.menu_button("Presets", |ui| {
+                        for preset in PRESETS {
+                            if ui.button(preset.name).on_hover_text(preset.description).clicked() {
+                                apply_preset(&params, setter, preset);
+                                ui.close_menu();
+                            }
+                        }
+                    });
+                    let current = PRESETS.iter().find(|p| matches_preset(&params, p));
+                    let text = match current {
+                        Some(p) => format!("{}: {}", p.name, p.description),
+                        None => "Your own settings".to_string(),
+                    };
+                    ui.label(RichText::new(text).color(TEXT_DIM).size(11.0));
+                });
+                ui.add_space(6.0);
 
                 let width = 300.0;
                 suite_ui::meter(ui, "IN", meters.input_db.load(Ordering::Relaxed), MeterKind::Level { floor_db: -60.0 }, width);
@@ -60,7 +79,40 @@ pub fn create(params: Arc<BusCompParams>, meters: Arc<Meters>) -> Option<Box<dyn
 
                 ui.add_space(6.0);
                 ui.label(RichText::new("Double-click a control to reset it. Ctrl+drag for fine moves.").color(TEXT_DIM).size(11.0));
+                ui.label(RichText::new("Presets assume a bass bus peaking near -6 dBFS. Set Threshold for the GR the preset suggests.").color(TEXT_DIM).size(11.0));
             });
         },
     )
+}
+
+/// Moves every control to the preset's position, the same way dragging them
+/// would, so REAPER records it for undo and automation.
+fn apply_preset(params: &BusCompParams, setter: &ParamSetter, p: &Preset) {
+    fn set<P: Param>(setter: &ParamSetter, param: &P, value: P::Plain) {
+        setter.begin_set_parameter(param);
+        setter.set_parameter(param, value);
+        setter.end_set_parameter(param);
+    }
+    set(setter, &params.threshold, p.threshold_db);
+    set(setter, &params.ratio, p.ratio);
+    set(setter, &params.attack, p.attack);
+    set(setter, &params.release, p.release);
+    set(setter, &params.makeup, p.makeup_db);
+    set(setter, &params.mix, p.mix);
+    set(setter, &params.sc_hpf, p.sc_hpf_hz);
+    set(setter, &params.colour, p.colour);
+    set(setter, &params.oversampling, p.oversampling);
+}
+
+fn matches_preset(params: &BusCompParams, p: &Preset) -> bool {
+    let close = |a: f32, b: f32| (a - b).abs() < 0.01;
+    close(params.threshold.value(), p.threshold_db)
+        && params.ratio.value() == p.ratio
+        && params.attack.value() == p.attack
+        && params.release.value() == p.release
+        && close(params.makeup.value(), p.makeup_db)
+        && close(params.mix.value(), p.mix)
+        && close(params.sc_hpf.value(), p.sc_hpf_hz)
+        && close(params.colour.value(), p.colour)
+        && params.oversampling.value() == p.oversampling
 }

@@ -3,8 +3,10 @@
 //!
 //! Run: cargo run -p bus_comp --release --example render -- in.wav out.wav threshold=-18 ratio=4 attack=10 release=auto makeup=3 mix=100 hpf=90 colour=20 os=2
 //! Any setting you leave out keeps the plugin's default.
+//! Start from a preset with preset=djent, preset=prog or "preset=pop punk"; later settings change it.
 
 use bus_comp::engine::{BusCompEngine, Release, Settings};
+use bus_comp::presets::Preset;
 use suite_dsp::OversamplingFactor;
 
 fn main() {
@@ -18,6 +20,7 @@ fn main() {
         let (k, v) = kv.split_once('=').expect("settings look like name=value");
         let num = || v.parse::<f32>().expect("number");
         match k {
+            "preset" => s = Preset::find(v).unwrap_or_else(|| panic!("no preset called {v}")).settings(),
             "threshold" => s.threshold_db = num(),
             "ratio" => s.ratio = num(),
             "attack" => s.attack_ms = num(),

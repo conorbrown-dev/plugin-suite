@@ -4,6 +4,7 @@
 pub mod engine;
 mod editor;
 pub mod params;
+pub mod presets;
 
 use atomic_float::AtomicF32;
 use engine::{BusCompEngine, Settings};

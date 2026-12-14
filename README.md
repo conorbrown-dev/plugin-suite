@@ -80,6 +80,39 @@ Inside, each moment of audio goes through the same few steps.
 - **GR**: how much the compressor is turning down right now (gain reduction).
 - **OUT**: how loud it is going out.
 
+### Presets
+
+Click **Presets** at the top of the window to load one. The line beside it
+says which preset the controls match, or "Your own settings" once you change
+anything. Loading a preset moves the controls just as if you had dragged
+them, so REAPER can undo it.
+
+All three are made for your bass bus (clean and grind tracks feeding one
+bus) and assume the bus peaks around -6 dBFS. If yours is louder or quieter,
+move Threshold until GR reads the target below on the loudest notes, then set
+Makeup so OUT matches IN.
+
+- **Djent bass** (Meshuggah-level): Ratio 10:1, Attack 1 ms, Release 0.1 s,
+  Threshold -30 dB, Makeup 12 dB, Colour 60%, Oversampling 4x. Aim for 10 to
+  16 dB of GR. Every note comes out at the same level, so low chugs stay
+  solid and the grind stays in your face. The fast attack clamps the pick
+  attack, the fast release lets go between chugs, and heavy Colour adds
+  growl. 4x oversampling keeps that harder Colour from going fizzy.
+- **Prog metal bass** (Haken, Dream Theater): Ratio 4:1, Attack 10 ms,
+  Release Auto, Threshold -20 dB, Makeup 3.5 dB, Colour 30%. Aim for 3 to 5
+  dB of GR. The front of each note gets through before the compressor reacts,
+  so fast runs and tapped lines stay clear and keep their dynamics, while
+  Auto release copes with both busy passages and long held notes.
+- **Pop punk bass** (Blink-182, Pennywise, The Story So Far): Ratio 4:1,
+  Attack 3 ms, Release 0.1 s, Threshold -24 dB, Makeup 5 dB, Colour 45%.
+  Aim for 6 to 9 dB of GR. The quick release lets the level breathe with fast
+  eighth notes, which gives that driving, pushing feel, and the extra Colour
+  thickens a picked bass so it holds up under loud guitars.
+- **Default** puts everything back to the plugin's starting settings.
+
+SC High-Pass stays off in all three, because on a bass bus the low end is
+exactly what should drive the compressor.
+
 ### A starting point for your bass bus
 
 Ratio 2:1, Attack 30 ms, Release Auto, Threshold until GR shows 2 to 3 dB on
@@ -136,7 +169,10 @@ To hear a change without opening REAPER, run a WAV through the engine:
 
 ```
 cargo run -p bus_comp --release --example render -- in.wav out.wav threshold=-18 ratio=2 attack=30 release=auto makeup=3
+cargo run -p bus_comp --release --example render -- in.wav out.wav preset=djent threshold=-26
 ```
+
+A preset loads first, and any setting after it changes just that control.
 
 ---
 
