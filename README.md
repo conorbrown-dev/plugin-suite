@@ -1,0 +1,147 @@
+# Conor's REAPER plugin suite
+
+Personal plugins for REAPER, built in Rust with nih-plug. Not for resale.
+
+| Folder | What it holds |
+| --- | --- |
+| `plugins/bus-comp` | **Bus Comp**, the first plugin: a glue compressor in the style of the classic console bus compressor |
+| `crates/suite-dsp` | Sound parts shared by every plugin: filters, smoothing, oversampling, saturation, delay. The tape saturator will reuse most of these |
+| `crates/suite-ui` | The shared look: orange-on-charcoal theme, title bar and meters |
+| `jsfx/bus-comp-sketch.jsfx` | A REAPER-only copy of Bus Comp's sound, quick to tweak by ear |
+| `xtask` | The helper that packs a plugin into files REAPER can load |
+
+---
+
+## Bus Comp: what it does, in plain words
+
+A bus compressor sits on a group of tracks (your drum bus, bass bus or the
+whole mix) and gently turns the group down a little whenever it gets loud,
+then lets it back up when it gets quieter. Because every track in the group
+is pushed and pulled together, they start to move as one: that is the "glue".
+
+Inside, each moment of audio goes through the same few steps.
+
+1. **Listen.** The plugin looks at how loud the left and right channels are
+   right now and takes the louder of the two. Both sides are always turned
+   down by the same amount, so the stereo picture never leans to one side.
+2. **Decide.** It compares that loudness with the Threshold. Below the
+   threshold it does nothing. Above it, it works out how much to turn down,
+   using the Ratio. Near the threshold the change is eased in gently rather
+   than switching on suddenly, which keeps it smooth on a mix.
+3. **Smooth.** Turning the volume down instantly would sound gritty, so the
+   plugin moves towards the new amount at the speed set by Attack, and comes
+   back up at the speed set by Release.
+4. **Turn down, then back up.** The audio is turned down by that amount.
+   Then Makeup raises the whole result so it is about as loud as before.
+5. **Colour.** A small amount of gentle analog-style saturation adds warmth
+   and a little density.
+6. **Mix.** Finally the processed sound is blended with the untouched sound.
+
+### The controls
+
+- **Threshold** (-40 to 0 dB, starts at -12). How loud the group has to get
+  before the compressor starts working. Lower it and more of the music gets
+  squeezed. Watch the GR meter: on a bus, 1 to 4 dB of movement on the loud
+  hits is the usual sweet spot.
+- **Ratio** (1.5:1, 2:1, 4:1, 10:1, starts at 4:1). How hard it pushes back
+  once you are over the threshold. 1.5:1 and 2:1 are gentle and transparent,
+  4:1 is the classic glue setting, 10:1 is heavy and near limiting.
+- **Attack** (0.1 to 30 ms, starts at 10 ms). How quickly it reacts. A slow
+  attack (10 or 30 ms) lets the front of each drum hit or bass pick through
+  before it clamps down, so things sound punchier. A fast attack catches the
+  front and smooths it, which sounds thicker and flatter.
+- **Release** (0.1 to 1.2 s, or Auto, starts at Auto). How quickly it lets go.
+  Too fast and you hear the level wobble; too slow and the group stays
+  squashed. **Auto** lets go quickly after a short spike but slowly after a
+  long loud stretch, so it adapts to the music. It is the safe default.
+- **Makeup** (0 to 20 dB). Turns the result back up after compression so you
+  can compare fairly. Match the OUT meter to the IN meter when you A/B it.
+- **Mix** (0 to 100%, starts at 100%). Blends compressed with uncompressed.
+  Around 40 to 60% gives "New York" style parallel compression: the body of
+  the squashed sound with the life of the dry one. The dry sound is delayed
+  to match the processed sound exactly, so blending never causes hollow or
+  phasey tones.
+- **SC High-Pass** (Off, or 20 to 500 Hz). Stops the compressor from
+  *hearing* the lowest notes, without filtering what you hear. On a mix or
+  drum bus, 60 to 120 Hz stops the kick or bass from pumping everything else.
+  On your bass bus, leave it low or off so the bass still drives it.
+- **Colour** (0 to 100%, starts at 20%). Amount of warm saturation. It reacts
+  to level, so quiet parts stay clean and loud parts thicken. At 0% the
+  plugin adds no colour at all.
+- **Oversampling** (Off, 2x, 4x, starts at 2x). Runs the inside of the
+  plugin at a higher rate so fast attacks and the Colour stage don't create
+  harsh, out-of-tune edges in the top end. 2x is a good default; 4x is
+  cleaner but uses more CPU; Off has no delay at all. The plugin tells REAPER
+  how much delay oversampling adds, and REAPER lines everything up for you.
+
+### The meters
+
+- **IN**: how loud the signal is coming in.
+- **GR**: how much the compressor is turning down right now (gain reduction).
+- **OUT**: how loud it is going out.
+
+### A starting point for your bass bus
+
+Ratio 2:1, Attack 30 ms, Release Auto, Threshold until GR shows 2 to 3 dB on
+the loudest notes, SC High-Pass Off, Colour 20 to 30%, Mix 100%, then Makeup
+until OUT matches IN.
+
+---
+
+## Installing on Windows (MIRIAM)
+
+1. Unzip `bus-comp-windows.zip`. Inside are `Bus Comp.clap` and a folder
+   named `Bus Comp.vst3`.
+2. Copy `Bus Comp.clap` into `C:\Program Files\Common Files\CLAP`. Create the
+   `CLAP` folder if it isn't there.
+3. Copy the whole `Bus Comp.vst3` folder into
+   `C:\Program Files\Common Files\VST3`.
+   You only need one of the two; CLAP is the better fit for REAPER.
+4. In REAPER open **Options > Preferences > Plug-ins > CLAP** (or **VST**)
+   and click **Re-scan**. On the VST page, use **Clear cache/re-scan** if
+   it doesn't show up.
+5. Add it to a track: FX button, search "Bus Comp". It appears under the
+   vendor name "orangecastle".
+
+Windows may warn that the file is from an unknown publisher, because it
+isn't code-signed. That's expected for a plugin you built yourself.
+
+### The JSFX sketch
+
+Copy `jsfx/bus-comp-sketch.jsfx` into REAPER's Effects folder (in REAPER:
+**Options > Show REAPER resource path**, then open `Effects`), then in the FX
+browser press F5. It sounds the same as Bus Comp, minus oversampling, and you
+can change it live in REAPER's code editor to try ideas before they go into
+the real plugin.
+
+---
+
+## Building it yourself
+
+You need Rust from https://rustup.rs.
+
+```
+cargo test --workspace --release        # run all the checks
+cargo xtask bundle bus_comp --release   # build; files land in target/bundled
+```
+
+On a Mac, `cargo xtask bundle-universal bus_comp --release` makes one file
+that works on both Apple Silicon and Intel.
+
+Pushing to GitHub runs `.github/workflows/build.yml`, which runs the checks
+and builds the Windows and macOS files for you. Download them from the run's
+**Artifacts** section.
+
+To hear a change without opening REAPER, run a WAV through the engine:
+
+```
+cargo run -p bus_comp --release --example render -- in.wav out.wav threshold=-18 ratio=2 attack=30 release=auto makeup=3
+```
+
+---
+
+## Licence notes
+
+The VST3 version uses the VST3 bindings, which are GPLv3. That is fine for
+personal use; it would only matter if you ever gave the plugin away or sold
+it. The CLAP version has no such condition.

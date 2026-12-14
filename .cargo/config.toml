@@ -1,0 +1,6 @@
+[alias]
+xtask = "run --package xtask --release --"
+
+# Lets a Linux machine build the Windows plugin files (used by CI and for testing).
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"

@@ -1,0 +1,45 @@
+# Builds the plugins for Windows and macOS on every push, and runs the tests.
+# Download the finished files from the run's "Artifacts" section on GitHub.
+name: Build plugins
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Linux libraries for the plugin window
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libgl-dev libjack-dev libx11-xcb-dev libxcb1-dev libxcb-dri2-0-dev libxcb-icccm4-dev libxcursor-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
+      - run: cargo test --workspace --release
+      - name: Load the finished plugin file like a host would
+        run: |
+          cargo xtask bundle bus_comp --release
+          cargo run -p bus_comp --release --example clap_host_check -- "target/bundled/Bus Comp.clap"
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo xtask bundle bus_comp --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bus-comp-windows
+          path: target/bundled/*
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - run: cargo xtask bundle-universal bus_comp --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bus-comp-macos
+          path: target/bundled/*

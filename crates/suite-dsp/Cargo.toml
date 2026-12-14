@@ -1,0 +1,8 @@
+[package]
+name = "suite-dsp"
+description = "Shared sound-processing parts for the plugin suite. No plugin framework code lives here, so every part can be tested on its own."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]

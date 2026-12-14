@@ -1,0 +1,9 @@
+[package]
+name = "suite-ui"
+description = "Shared look and widgets (meters, theme) for the plugin suite's windows."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+nih_plug_egui.workspace = true
