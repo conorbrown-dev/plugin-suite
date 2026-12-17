@@ -63,6 +63,7 @@ impl BusComp {
     fn settings(&self) -> Settings {
         let p = &self.params;
         Settings {
+            input_db: p.input.smoothed.next(),
             threshold_db: p.threshold.smoothed.next(),
             ratio: p.ratio.value().value(),
             attack_ms: p.attack.value().ms(),
@@ -145,14 +146,18 @@ impl Plugin for BusComp {
         let mut block_gr = 0.0f32;
 
         for mut channel_samples in buffer.iter_samples() {
-            engine.set(self.settings());
+            let settings = self.settings();
+            engine.set(settings);
+            // IN shows the level after the Input knob, which is what the
+            // compressor actually hears.
+            let input_gain = suite_dsp::util::db_to_gain(settings.input_db);
 
             let channels = channel_samples.len().min(2);
             let mut frame = [0.0f32; 2];
             let mut in_peak = 0.0f32;
             for ch in 0..channels {
                 frame[ch] = *channel_samples.get_mut(ch).unwrap();
-                in_peak = in_peak.max(frame[ch].abs());
+                in_peak = in_peak.max(frame[ch].abs() * input_gain);
             }
 
             let gr = engine.process_frame(&mut frame[..channels]);

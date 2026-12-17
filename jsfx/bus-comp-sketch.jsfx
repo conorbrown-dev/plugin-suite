@@ -11,6 +11,7 @@ slider5:0<0,20,0.1>Makeup (dB)
 slider6:100<0,100,1>Mix (%)
 slider7:20<20,500,1>SC High-Pass (Hz, 20 = off)
 slider8:20<0,100,1>Colour (%)
+slider9:0<-24,12,0.1>Input (dB)
 
 in_pin:left input
 in_pin:right input
@@ -58,8 +59,13 @@ tb = tanh(bias);
 norm = 1 / (drive * (1 - tb * tb));
 dc_r = exp(-2 * $pi * 5 / srate);
 meter_fall = coef(300);
+in_gain = 10 ^ (slider9 / 20);
 
 @sample
+// 0. Input trim.
+spl0 *= in_gain;
+spl1 *= in_gain;
+
 // 1. Listen (sidechain high-pass, stereo linked).
 hpf_on ? (
   yl = b0 * spl0 + z1l; z1l = b1 * spl0 - a1 * yl + z2l; z2l = b2 * spl0 - a2 * yl;

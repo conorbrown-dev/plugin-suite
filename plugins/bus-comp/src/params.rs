@@ -108,9 +108,13 @@ impl Oversampling {
 #[derive(Params)]
 pub struct BusCompParams {
     /// Window size, saved with the project.
-    #[persist = "editor-state"]
+    #[persist = "editor-state-2"]
     pub editor_state: Arc<EguiState>,
 
+    /// Turns the whole signal up or down before anything else. Not part of
+    /// the presets, because it depends on how loud your bus is, not the style.
+    #[id = "input"]
+    pub input: FloatParam,
     #[id = "threshold"]
     pub threshold: FloatParam,
     #[id = "ratio"]
@@ -134,7 +138,12 @@ pub struct BusCompParams {
 impl Default for BusCompParams {
     fn default() -> Self {
         Self {
-            editor_state: EguiState::from_size(440, 400),
+            editor_state: EguiState::from_size(440, 440),
+
+            input: FloatParam::new("Input", 0.0, FloatRange::Linear { min: -24.0, max: 12.0 })
+                .with_smoother(SmoothingStyle::Linear(20.0))
+                .with_step_size(0.1)
+                .with_unit(" dB"),
 
             threshold: FloatParam::new("Threshold", -12.0, FloatRange::Linear { min: -40.0, max: 0.0 })
                 .with_smoother(SmoothingStyle::Linear(20.0))

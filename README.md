@@ -21,6 +21,8 @@ is pushed and pulled together, they start to move as one: that is the "glue".
 
 Inside, each moment of audio goes through the same few steps.
 
+0. **Input.** First the whole signal is turned up or down by the Input knob,
+   so it arrives at the level the settings expect.
 1. **Listen.** The plugin looks at how loud the left and right channels are
    right now and takes the louder of the two. Both sides are always turned
    down by the same amount, so the stereo picture never leans to one side.
@@ -39,6 +41,13 @@ Inside, each moment of audio goes through the same few steps.
 
 ### The controls
 
+- **Input** (-24 to +12 dB, starts at 0). Turns the whole bus up or down
+  before the compressor hears it, so the IN meter reads the level after this
+  knob. Use it when IN keeps going red: turn Input down until IN peaks around
+  -6 dB on the loudest parts. It also turns the sound coming out down by the
+  same amount, so bring the level back with Makeup or the bus fader. Presets
+  leave Input where you set it, because it depends on how loud your tracks
+  are, not on the style.
 - **Threshold** (-40 to 0 dB, starts at -12). How loud the group has to get
   before the compressor starts working. Lower it and more of the music gets
   squeezed. Watch the GR meter: on a bus, 1 to 4 dB of movement on the loud
@@ -76,7 +85,8 @@ Inside, each moment of audio goes through the same few steps.
 
 ### The meters
 
-- **IN**: how loud the signal is coming in.
+- **IN**: how loud the signal is after the Input knob, which is what the
+  compressor actually hears. It turns red above -0.5 dB.
 - **GR**: how much the compressor is turning down right now (gain reduction).
 - **OUT**: how loud it is going out.
 
@@ -88,9 +98,11 @@ anything. Loading a preset moves the controls just as if you had dragged
 them, so REAPER can undo it.
 
 All three are made for your bass bus (clean and grind tracks feeding one
-bus) and assume the bus peaks around -6 dBFS. If yours is louder or quieter,
-move Threshold until GR reads the target below on the loudest notes, then set
-Makeup so OUT matches IN.
+bus) and expect IN to peak around -6 dB. Set that first with the Input knob:
+play the loudest part of the song and turn Input down until IN stops going
+red and its number hovers around -6. Then load a preset, nudge Threshold
+until GR reads the target below on the loudest notes, and set Makeup so OUT
+sounds as loud as it did before. Loading a preset never moves Input.
 
 - **Djent bass** (Meshuggah-level): Ratio 10:1, Attack 1 ms, Release 0.1 s,
   Threshold -30 dB, Makeup 12 dB, Colour 60%, Oversampling 4x. Aim for 10 to

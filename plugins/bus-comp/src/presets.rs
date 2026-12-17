@@ -83,8 +83,10 @@ pub const PRESETS: &[Preset] = &[
 
 impl Preset {
     /// The same values in the form the sound engine uses.
+    /// Input stays at 0 dB here; in the plugin a preset leaves Input alone.
     pub fn settings(&self) -> Settings {
         Settings {
+            input_db: 0.0,
             threshold_db: self.threshold_db,
             ratio: self.ratio.value(),
             attack_ms: self.attack.ms(),

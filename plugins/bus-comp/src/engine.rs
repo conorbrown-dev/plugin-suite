@@ -2,6 +2,9 @@
 //! tested and rendered offline exactly as it runs inside REAPER.
 //!
 //! Signal path, in order:
+//! 0. Input: the whole signal is turned up or down first, so a bus that comes
+//!    in too hot (or too quiet) can be brought to the level the settings and
+//!    presets expect.
 //! 1. Listen: a copy of the input goes through the sidechain high-pass, so deep
 //!    bass and kick don't drive the compression. Left and right are listened to
 //!    together (the louder side wins), so the stereo image never shifts.
@@ -28,6 +31,8 @@ pub enum Release {
 /// Every setting the engine needs, in plain units.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Settings {
+    /// Level change applied before anything else, in dB.
+    pub input_db: f32,
     pub threshold_db: f32,
     pub ratio: f32,
     pub attack_ms: f32,
@@ -44,6 +49,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            input_db: 0.0,
             threshold_db: -12.0,
             ratio: 4.0,
             attack_ms: 10.0,
@@ -68,6 +74,7 @@ pub struct BusCompEngine {
     colour: [Colour; 2],
     dry_delay: [DelayLine; 2],
     makeup_gain: f32,
+    input_gain: f32,
 }
 
 impl BusCompEngine {
@@ -85,6 +92,7 @@ impl BusCompEngine {
             colour: [Colour::new(sample_rate); 2],
             dry_delay: [DelayLine::with_capacity(max), DelayLine::with_capacity(max)],
             makeup_gain: 1.0,
+            input_gain: 1.0,
         };
         engine.apply_all(Settings::default());
         engine
@@ -118,6 +126,9 @@ impl BusCompEngine {
         if new.makeup_db != old.makeup_db {
             self.makeup_gain = db_to_gain(new.makeup_db);
         }
+        if new.input_db != old.input_db {
+            self.input_gain = db_to_gain(new.input_db);
+        }
         if new.sc_hpf_hz != old.sc_hpf_hz {
             self.set_sc_hpf(new.sc_hpf_hz);
         }
@@ -134,6 +145,7 @@ impl BusCompEngine {
         self.computer = GainComputer::new(s.threshold_db, s.ratio, KNEE_DB);
         self.set_ballistics(s.attack_ms, s.release);
         self.makeup_gain = db_to_gain(s.makeup_db);
+        self.input_gain = db_to_gain(s.input_db);
         self.set_sc_hpf(s.sc_hpf_hz);
         self.set_oversampling(s.oversampling);
         self.colour.iter_mut().for_each(|c| c.set_amount(s.colour));
@@ -190,6 +202,11 @@ impl BusCompEngine {
     #[inline]
     pub fn process_frame(&mut self, frame: &mut [f32]) -> f32 {
         let channels = frame.len().min(2);
+
+        // 0. Input trim, before everything (the dry path in Mix included).
+        for s in frame.iter_mut().take(channels) {
+            *s *= self.input_gain;
+        }
 
         // 1. Listen (sidechain high-pass, stereo linked).
         let mut level = 0.0f32;
@@ -396,6 +413,41 @@ mod tests {
             e.process_frame(&mut f);
             assert!(f[0].is_finite() && f[1].is_finite());
             assert!(f[0].abs() < 20.0);
+        }
+    }
+
+    #[test]
+    fn input_trim_acts_like_a_quieter_source() {
+        // Turning Input down 6 dB must squeeze exactly like feeding a source
+        // 6 dB quieter, so a hot bus can be brought to where the presets expect.
+        let hot = sine(100.0, 0.9, 24_000);
+        let quieter: Vec<f32> = hot.iter().map(|v| v * db_to_gain(-6.0)).collect();
+        let base = clean(Settings { threshold_db: -18.0, ..Settings::default() });
+
+        let mut trimmed = BusCompEngine::new(SR);
+        trimmed.set(Settings { input_db: -6.0, ..base });
+        let (out_a, gr_a) = run_mono(&mut trimmed, &hot);
+
+        let mut plain = BusCompEngine::new(SR);
+        plain.set(base);
+        let (out_b, gr_b) = run_mono(&mut plain, &quieter);
+
+        for i in 0..hot.len() {
+            assert!((gr_a[i] - gr_b[i]).abs() < 1e-3, "reduction differs at {i}");
+            assert!((out_a[i] - out_b[i]).abs() < 1e-4, "output differs at {i}");
+        }
+    }
+
+    #[test]
+    fn input_trim_also_moves_the_dry_signal_in_mix() {
+        let input = sine(440.0, 0.5, 9_600);
+        let mut e = BusCompEngine::new(SR);
+        e.set(clean(Settings { input_db: -12.0, mix: 0.0, ..Settings::default() }));
+        let (out, _) = run_mono(&mut e, &input);
+        let lat = e.latency();
+        let g = db_to_gain(-12.0);
+        for i in lat..input.len() {
+            assert!((out[i] - input[i - lat] * g).abs() < 1e-5);
         }
     }
 }

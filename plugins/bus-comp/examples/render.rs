@@ -12,7 +12,7 @@ use suite_dsp::OversamplingFactor;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() < 2 {
-        eprintln!("usage: render <in.wav> <out.wav> [threshold=-18] [ratio=4] [attack=10] [release=auto|ms] [makeup=0] [mix=100] [hpf=20] [colour=20] [os=1|2|4]");
+        eprintln!("usage: render <in.wav> <out.wav> [input=0] [threshold=-18] [ratio=4] [attack=10] [release=auto|ms] [makeup=0] [mix=100] [hpf=20] [colour=20] [os=1|2|4]");
         std::process::exit(1);
     }
     let mut s = Settings::default();
@@ -21,6 +21,7 @@ fn main() {
         let num = || v.parse::<f32>().expect("number");
         match k {
             "preset" => s = Preset::find(v).unwrap_or_else(|| panic!("no preset called {v}")).settings(),
+            "input" => s.input_db = num(),
             "threshold" => s.threshold_db = num(),
             "ratio" => s.ratio = num(),
             "attack" => s.attack_ms = num(),

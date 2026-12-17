@@ -146,6 +146,7 @@ fn main() {
         let n = ((*params).count.unwrap())(plugin);
         println!("{n} controls:");
         let mut threshold: Option<clap_param_info> = None;
+        let mut input_knob: Option<clap_param_info> = None;
         for i in 0..n {
             let mut info: clap_param_info = std::mem::zeroed();
             assert!(((*params).get_info.unwrap())(plugin, i, &mut info));
@@ -157,8 +158,11 @@ fn main() {
             if cstr(&info.name) == "Threshold" {
                 threshold = Some(info);
             }
+            if cstr(&info.name) == "Input" {
+                input_knob = Some(info);
+            }
         }
-        assert_eq!(n, 9, "expected 9 controls");
+        assert_eq!(n, 10, "expected 10 controls");
 
         // Audio.
         assert!(((*plugin).activate.unwrap())(plugin, 48_000.0, 1, 512), "activate");
@@ -191,6 +195,30 @@ fn main() {
         println!("Threshold moved to 0 dB: output peak {released:.2} dBFS");
         // Only the default 20% Colour is left, which rounds -6 dBFS peaks by about half a dB.
         assert!(released > -7.0 && released < -5.5, "almost no compression expected");
+
+        // Turn Input down 12 dB: the whole output should drop by about that much.
+        let inp = input_knob.expect("input control");
+        events.events.push(clap_event_param_value {
+            header: clap_event_header {
+                size: std::mem::size_of::<clap_event_param_value>() as u32,
+                time: 0,
+                space_id: CLAP_CORE_EVENT_SPACE_ID,
+                type_: CLAP_EVENT_PARAM_VALUE,
+                flags: 0,
+            },
+            param_id: inp.id,
+            cookie: inp.cookie,
+            note_id: -1,
+            port_index: -1,
+            channel: -1,
+            key: -1,
+            // The plugin shows its controls to hosts on a 0 to 1 scale; Input
+            // runs from -24 to +12 dB, so -12 dB sits a third of the way up.
+            value: inp.min_value + (inp.max_value - inp.min_value) * (12.0 / 36.0),
+        });
+        let trimmed = run(plugin, 4.0, &mut events, &mut phase);
+        println!("Input turned to -12 dB: output peak {trimmed:.2} dBFS");
+        assert!(trimmed > -18.8 && trimmed < -17.2, "about 12 dB quieter expected");
 
         ((*plugin).stop_processing.unwrap())(plugin);
         ((*plugin).deactivate.unwrap())(plugin);

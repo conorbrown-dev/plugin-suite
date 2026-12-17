@@ -48,6 +48,9 @@ pub fn create(params: Arc<BusCompParams>, meters: Arc<Meters>) -> Option<Box<dyn
                     let row = |ui: &mut egui::Ui, label: &str| {
                         ui.label(RichText::new(label).color(TEXT_DIM));
                     };
+                    row(ui, "Input");
+                    ui.add(ParamSlider::for_param(&params.input, setter).with_width(260.0));
+                    ui.end_row();
                     row(ui, "Threshold");
                     ui.add(ParamSlider::for_param(&params.threshold, setter).with_width(260.0));
                     ui.end_row();
@@ -79,13 +82,13 @@ pub fn create(params: Arc<BusCompParams>, meters: Arc<Meters>) -> Option<Box<dyn
 
                 ui.add_space(6.0);
                 ui.label(RichText::new("Double-click a control to reset it. Ctrl+drag for fine moves.").color(TEXT_DIM).size(11.0));
-                ui.label(RichText::new("Presets assume a bass bus peaking near -6 dBFS. Set Threshold for the GR the preset suggests.").color(TEXT_DIM).size(11.0));
+                ui.label(RichText::new("Presets expect IN to peak near -6 dB. Use Input to get it there; presets leave Input alone.").color(TEXT_DIM).size(11.0));
             });
         },
     )
 }
 
-/// Moves every control to the preset's position, the same way dragging them
+/// Moves every control except Input to the preset's position, the same way dragging them
 /// would, so REAPER records it for undo and automation.
 fn apply_preset(params: &BusCompParams, setter: &ParamSetter, p: &Preset) {
     fn set<P: Param>(setter: &ParamSetter, param: &P, value: P::Plain) {
