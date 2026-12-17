@@ -3,7 +3,7 @@ resolver = "2"
 members = ["xtask", "crates/suite-dsp", "crates/suite-ui", "plugins/bus-comp"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 authors = ["Conor Brown"]
 publish = false
